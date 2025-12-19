@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhilHealth Claims Processing Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-content">
+            <div class="loader"></div>
+            <h2>Loading PhilHealth Dashboard</h2>
+            <p>Please wait while we prepare your data...</p>
+        </div>
+    </div>
+
+    <div class="dashboard-container" id="dashboardMain" style="display: none;">
+        <header class="dashboard-header">
+            <div class="header-actions">
+                <button id="themeToggle" class="icon-btn" title="Toggle Theme">
+                    <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+                <button id="downloadCSV" class="icon-btn" title="Download Data">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </button>
+            </div>
+            <h1>PhilHealth Claims Processing Dashboard</h1>
+            <p class="subtitle">Comprehensive Analytics for Healthcare Claims Management</p>
+            <p class="data-source">Data Source: <a href="https://philhealth.open.gov.ph/#financials" target="_blank">PhilHealth Open Data Portal</a></p>
+        </header>
+
+        <div class="filters-container">
+            <div class="year-filter-section">
+                <div class="filter-header">
+                    <h3>Time Period Selection</h3>
+                    <p>Choose specific years or use quick presets to analyze data</p>
+                </div>
+                
+                <div class="year-filter-controls">
+                    <div class="quick-presets">
+                        <button class="preset-btn" data-preset="all">All Years</button>
+                        <button class="preset-btn" data-preset="recent">Recent (2024-2025)</button>
+                        <button class="preset-btn" data-preset="latest">Latest Year</button>
+                        <button class="preset-btn" data-preset="compare">Compare Years</button>
+                    </div>
+                    
+                    <div class="year-selection-grid">
+                        <label class="year-card">
+                            <input type="checkbox" value="2021" name="year">
+                            <div class="year-card-content">
+                                <span class="year-number">2021</span>
+                                <span class="year-label" id="year-2021-count">Loading...</span>
+                            </div>
+                        </label>
+                        <label class="year-card">
+                            <input type="checkbox" value="2022" name="year">
+                            <div class="year-card-content">
+                                <span class="year-number">2022</span>
+                                <span class="year-label" id="year-2022-count">Loading...</span>
+                            </div>
+                        </label>
+                        <label class="year-card">
+                            <input type="checkbox" value="2023" name="year">
+                            <div class="year-card-content">
+                                <span class="year-number">2023</span>
+                                <span class="year-label" id="year-2023-count">Loading...</span>
+                            </div>
+                        </label>
+                        <label class="year-card">
+                            <input type="checkbox" value="2024" name="year">
+                            <div class="year-card-content">
+                                <span class="year-number">2024</span>
+                                <span class="year-label" id="year-2024-count">Loading...</span>
+                            </div>
+                        </label>
+                        <label class="year-card">
+                            <input type="checkbox" value="2025" name="year">
+                            <div class="year-card-content">
+                                <span class="year-number">2025</span>
+                                <span class="year-label" id="year-2025-count">Loading...</span>
+                            </div>
+                        </label>
+                    </div>
+                    
+                    <div class="filter-actions">
+                        <button id="resetFilters" class="action-btn secondary">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+                            Reset
+                        </button>
+                        <div class="selected-years-display">
+                            <span id="selectedYearsText">All years selected</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Average TAT</span>
+                    <div class="stat-icon lime">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </div>
+                </div>
+                <div class="stat-value" id="avgTAT">--</div>
+                <div class="stat-footer">
+                    <span class="stat-change positive">Days</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Total Claims</span>
+                    <div class="stat-icon forest">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 1 2 2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                </div>
+                <div class="stat-value" id="totalClaims">--</div>
+                <div class="stat-footer">
+                    <span class="stat-change">Claims Processed</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Total Amount</span>
+                    <div class="stat-icon yellow-green">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </div>
+                </div>
+                <div class="stat-value" id="totalAmount">--</div>
+                <div class="stat-footer">
+                    <span class="stat-change">PHP</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Average Turnaround Time Trend</h3>
+                    <button class="export-chart-btn" data-chart="tatLineChart" title="Export">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <canvas id="tatLineChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Claims by Disease Type</h3>
+                    <button class="export-chart-btn" data-chart="diseaseBarChart" title="Export">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <canvas id="diseaseBarChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Gender Distribution</h3>
+                    <button class="export-chart-btn" data-chart="genderPieChart" title="Export">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <canvas id="genderPieChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Facility Class Distribution</h3>
+                    <button class="export-chart-btn" data-chart="facilityDoughnutChart" title="Export">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <canvas id="facilityDoughnutChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Claims by Age Group</h3>
+                    <button class="export-chart-btn" data-chart="ageBarChart" title="Export">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <canvas id="ageBarChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Top Cases Comparison Over Time</h3>
+                    <button class="export-chart-btn" data-chart="topCasesLineChart" title="Export">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <canvas id="topCasesLineChart"></canvas>
+            </div>
+        </div>
+
+        <footer class="dashboard-footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>About PhilHealth</h4>
+                    <p>The Philippine Health Insurance Corporation (PhilHealth) was created to provide health insurance coverage and ensure affordable, accessible, and quality healthcare for all Filipinos.</p>
+                    <p class="footer-data-source">Data Source: <a href="https://data.gov.ph/index/public/dataset/philhealth-claims-processing-report" target="_blank">PhilHealth Claims Processing Report</a></p>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="https://www.philhealth.gov.ph" target="_blank">Official PhilHealth Website</a></li>
+                        <li><a href="https://www.philhealth.gov.ph/about_us/statsncharts/" target="_blank">Statistics and Charts</a></li>
+                        <li><a href="https://memberinquiry.philhealth.gov.ph/member/" target="_blank">Member Portal</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 PhilHealth Dashboard. All rights reserved.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
